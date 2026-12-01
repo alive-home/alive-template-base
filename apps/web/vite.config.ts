@@ -1,4 +1,4 @@
-import { aliveTagger } from "@alive-game/alive-tagger"
+import { aliveTagger } from "@alivelabs/alive-tagger"
 import tailwindcss from "@tailwindcss/vite"
 import { tanstackRouter } from "@tanstack/router-plugin/vite"
 import react from "@vitejs/plugin-react"
