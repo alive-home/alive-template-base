@@ -18,7 +18,7 @@ README is rewritten from scratch; this file and `MEMORY.md` stay and keep growin
 ## Commands
 
 ```bash
-bun run lint         # biome + file-length + agent-context checks (CI runs this)
+bun run lint         # oxlint + oxfmt + file-length + agent-context checks (CI runs this)
 bun run typecheck    # tsc per workspace via turbo
 bun run build        # turbo build
 bun run test:e2e     # playwright, boots api + web itself
@@ -108,8 +108,8 @@ unverified premise.
   undeclared var throws at boot.
 - The web → api contract is automatic: `AppRouter` is exported from `@template/api/router` and
   consumed by the typed oRPC client in `apps/web/src/lib/orpc.ts`.
-- No `any`; prefer `unknown` plus a Zod parse at the boundary. Biome also bans `as` assertions
-  (`config/biome/no-as.grit`, `as const` allowed): use a parse, a type guard or `satisfies`.
+- No `any`; prefer `unknown` plus a Zod parse at the boundary. oxlint also bans `as` assertions
+  (`consistent-type-assertions` in `.oxlintrc.json`, `as const` allowed): use a parse, a type guard or `satisfies`.
 
 ### Docker
 
