@@ -1,9 +1,10 @@
 {
   "name": "alive-template-base",
   "devDependencies": {
-    "@biomejs/biome": "2.5.3",
     "@types/node": "26.1.1",
     "bun-types": "1.3.14",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
     "syncpack": "15.3.2",
     "turbo": "2.10.4",
     "typescript": "7.0.2"
@@ -20,11 +21,11 @@
     "dev:local": "scripts/runtime/local.sh",
     "docker:build": "docker buildx bake -f docker-bake.hcl",
     "docker:push": "docker buildx bake -f docker-bake.hcl --push",
-    "format": "biome format --write .",
-    "lint": "biome check . && bun run lint:file-length && bun run lint:agent-context",
+    "format": "oxfmt .",
+    "lint": "oxlint . && oxfmt --check . && bun run lint:file-length && bun run lint:agent-context",
     "lint:agent-context": "bun scripts/check-agent-context.ts",
     "lint:file-length": "scripts/check-file-length.sh",
-    "lint:fix": "biome check --write .",
+    "lint:fix": "oxlint --fix . && oxfmt .",
     "test:e2e": "bun --filter e2e test",
     "typecheck": "turbo run typecheck"
   },
