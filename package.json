@@ -1,18 +1,18 @@
 {
   "name": "alive-template-base",
   "devDependencies": {
-    "@types/node": "26.1.1",
-    "bun-types": "1.3.14",
+    "@types/node": "26.6.12",
+    "bun-types": "1.4.5",
     "oxfmt": "0.83.0",
     "oxlint": "1.98.0",
-    "syncpack": "15.3.2",
-    "turbo": "2.10.4",
+    "syncpack": "15.5.0",
+    "turbo": "2.11.17",
     "typescript": "7.0.2"
   },
   "engines": {
     "bun": ">=1.2.0"
   },
-  "packageManager": "bun@1.3.11",
+  "packageManager": "bun@1.4.5",
   "private": true,
   "scripts": {
     "build": "bun --env-file=.env turbo run build && bun scripts/publish-dist.ts",

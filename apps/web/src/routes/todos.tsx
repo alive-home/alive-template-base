@@ -1,8 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { type ColumnDef, flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table"
+import { createColumnHelper, flexRender, tableFeatures, useTable } from "@tanstack/react-table"
 import type { Todo } from "@template/shared"
+import { useMemo } from "react"
 import { orpc } from "#/lib/orpc.ts"
+
+// Table v9 wants stable inputs: features, the column helper and the empty fallback live at module scope.
+const features = tableFeatures({})
+const helper = createColumnHelper<typeof features, Todo>()
+const NO_TODOS: Todo[] = []
 
 export const Route = createFileRoute("/todos")({
   component: TodosPage,
@@ -23,27 +29,26 @@ function TodosPage() {
     }),
   )
 
-  const columns: ColumnDef<Todo>[] = [
-    {
-      accessorKey: "done",
-      header: "",
-      cell: ({ row }) => (
-        <input type="checkbox" checked={row.original.done} onChange={() => toggle.mutate({ id: row.original.id })} />
-      ),
-    },
-    { accessorKey: "title", header: "Title" },
-    {
-      accessorKey: "createdAt",
-      header: "Created",
-      cell: ({ getValue }) => new Date(getValue<string>()).toLocaleString(),
-    },
-  ]
+  const toggleTodo = toggle.mutate
+  const columns = useMemo(
+    () =>
+      helper.columns([
+        helper.accessor("done", {
+          header: "",
+          cell: ({ row }) => (
+            <input type="checkbox" checked={row.original.done} onChange={() => toggleTodo({ id: row.original.id })} />
+          ),
+        }),
+        helper.accessor("title", { header: "Title" }),
+        helper.accessor("createdAt", {
+          header: "Created",
+          cell: ({ getValue }) => new Date(getValue()).toLocaleString(),
+        }),
+      ]),
+    [toggleTodo],
+  )
 
-  const table = useReactTable({
-    data: list.data ?? [],
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-  })
+  const table = useTable({ features, columns, data: list.data ?? NO_TODOS })
 
   if (list.isError) {
     return <p className="text-red-600">Sign in to view todos.</p>
@@ -88,7 +93,7 @@ function TodosPage() {
         <tbody>
           {table.getRowModel().rows.map(row => (
             <tr key={row.id} className="border-b border-neutral-100">
-              {row.getVisibleCells().map(cell => (
+              {row.getAllCells().map(cell => (
                 <td key={cell.id} className="px-2 py-2">
                   {flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>
