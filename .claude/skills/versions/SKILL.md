@@ -24,8 +24,8 @@ merge or resolve anything, never paste a pull request link unless they ask for i
 
 ## Every session
 
-1. **Start:** `scripts/versions.sh sync`. It catches up with everyone's latest work, and moves off
-   work that already joined the main version. Say nothing unless it brought in something that
+1. **Start:** `scripts/versions.sh sync`. It catches up with everyone's latest work, and outside a
+   chat it moves off a branch whose work already joined the main version. Say nothing unless it brought in something that
    matters for the request ("Bob changed the pricing page since; I built on his version").
 2. **Work** as usual.
 3. **Finish** every request that changed files: run `bun run lint` and `bun run typecheck`, fix what
@@ -35,8 +35,8 @@ merge or resolve anything, never paste a pull request link unless they ask for i
    the main version."
 
 Ship once per finished request, not after every file edit. Alive already backs up the session
-after every reply (the `alive/*` branches). Those backups belong to the platform: never push to,
-delete or mention them.
+after every reply on the chat's own branch (`chat/*`). That branch belongs to the platform: ship from
+it, stay on it, and never delete or mention it.
 
 **Hold back** from shipping only when the person is still trying things out ("try", "what if",
 "show me a few options"), or when the change would replace someone else's recent work on purpose.
