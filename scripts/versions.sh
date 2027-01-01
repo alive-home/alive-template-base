@@ -11,7 +11,8 @@
 #   scripts/versions.sh restore <version>       make the project's files match an earlier version
 #
 # Nothing here rewrites history: undo and restore add a new version on top, so they can be undone
-# in turn. Platform branches (alive/*) are never touched.
+# in turn. A chat's own branch (chat/*) belongs to Alive, which saves the chat on it: work ships from
+# it, and it is never left or deleted.
 #
 # Exit codes: 0 done, 1 problem (message says which), 2 conflict to resolve, 3 checks failed,
 # 4 checks still running (run ship again), 5 the main version needs a teammate's approval.
@@ -67,11 +68,18 @@ stop_on_conflicts() {
   die 2 "Resolve each file keeping both intents, git add them, git commit --no-edit, then run the same command again."
 }
 
-# Work is already in the main version: an ancestor of it, or its pull request was merged
-# (a squash merge leaves no ancestor link).
+# The branches Alive keeps a chat's or a sandbox's saves on.
+is_alives() { case "$1" in chat/* | alive/* | sandbox-*) return 0 ;; *) return 1 ;; esac; }
+
+# Nothing here that the main version did not have when the two last met.
+nothing_new() { git diff --quiet "$(git merge-base "origin/$MAIN" HEAD)" HEAD; }
+
+# Work is already in the main version: an ancestor of it, nothing new since the two last met, or its
+# pull request was merged (a squash merge leaves no ancestor link).
 is_merged() {
   local branch="$1"
   git merge-base --is-ancestor HEAD "origin/$MAIN" && return 0
+  nothing_new && return 0
   on_github || return 1
   "$GH_BIN" pr list --head "$branch" --state merged --json headRefOid --jq '.[].headRefOid' 2>/dev/null |
     grep -qx "$(git rev-parse HEAD)"
@@ -82,6 +90,16 @@ switch_to_main() {
     git switch --quiet "$MAIN"
   else
     git switch --quiet -c "$MAIN" --track "origin/$MAIN"
+  fi
+}
+
+# After the work joined the main version: go on from there, on the branch the next change belongs on.
+continue_from() {
+  local branch="$1" landed="$2"
+  if is_alives "$branch"; then
+    git merge --quiet --no-edit "$landed" || stop_on_conflicts
+  else
+    switch_to_main && git merge --quiet --ff-only "$landed"
   fi
 }
 
@@ -129,7 +147,7 @@ cmd_sync() {
   fetch
   local branch
   branch="$(current_branch)"
-  if [ "$branch" != "$MAIN" ] && is_merged "$branch"; then
+  if [ "$branch" != "$MAIN" ] && ! is_alives "$branch" && is_merged "$branch"; then
     switch_to_main || die 1 "Unsaved changes block the move to $MAIN; ship them first."
     say "Earlier work is already in the main version; continuing on $MAIN."
   fi
@@ -180,7 +198,7 @@ cmd_ship() {
     say "Already in the main version."
     return 0
   fi
-  has_remote && [ "$branch" != "$MAIN" ] && is_merged "$branch" && die 1 "This branch is already in the main version; run sync first (it keeps unsaved changes)."
+  has_remote && [ "$branch" != "$MAIN" ] && ! is_alives "$branch" && is_merged "$branch" && die 1 "This branch is already in the main version; run sync first (it keeps unsaved changes)."
   if [ "$branch" = "$MAIN" ] && has_remote && { dirty || [ "$(git rev-list --count "origin/$MAIN..HEAD")" -gt 0 ]; }; then
     branch="$(free_branch "$(slug "$title")")"
     git switch --quiet -c "$branch"
@@ -195,10 +213,10 @@ cmd_ship() {
     say "Saved: $title (this workspace only; no shared copy is connected)."
     return 0
   }
-  [ "$(git rev-list --count "origin/$MAIN..HEAD")" -gt 0 ] || {
+  if nothing_new; then
     say "Nothing new: the main version already has all of this."
     return 0
-  }
+  fi
   git merge-base --is-ancestor "origin/$MAIN" HEAD || { git merge --quiet --no-edit "origin/$MAIN" || stop_on_conflicts; }
 
   if ! on_github; then
@@ -207,8 +225,8 @@ cmd_ship() {
     local version
     version="$(git commit-tree "HEAD^{tree}" -p "origin/$MAIN" "${args[@]}")"
     net git push --quiet origin "$version:refs/heads/$MAIN" || die 5 "The shared copy refused the update to $MAIN."
-    switch_to_main && git merge --quiet --ff-only "$version"
-    say "Added to the main version: $title ($(git rev-parse --short HEAD))"
+    continue_from "$branch" "$version"
+    say "Added to the main version: $title ($(git rev-parse --short "$version"))"
     return 0
   fi
 
@@ -222,8 +240,8 @@ cmd_ship() {
   wait_for_checks "$pr"
   merge_pr "$pr"
   fetch
-  switch_to_main && git merge --quiet --ff-only "origin/$MAIN"
-  net git push --quiet origin --delete "$branch" || true
+  continue_from "$branch" "origin/$MAIN"
+  is_alives "$branch" || net git push --quiet origin --delete "$branch" || true
   say "Added to the main version: $title (#$pr)"
 }
 

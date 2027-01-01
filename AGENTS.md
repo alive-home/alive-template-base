@@ -46,8 +46,8 @@ versions is your job, done without being asked. The `versions` skill has the det
 - **Going back adds a version on top** (`undo`, `restore`), so it can itself be undone. Never rewrite
   history: no `reset --hard`, `push --force` or `rebase`.
 - **Saved is not live.** The main version reaches visitors only through a publish.
-- Alive also backs up each session after every reply on `alive/*` branches. Those are the
-  platform's: never push to, delete or mention them.
+- Alive also backs up each chat after every reply on the chat's own branch (`chat/*`). It is the
+  platform's: stay on it, and never switch away from it, delete it or mention it.
 
 ## Memory (`MEMORY.md`)
 
